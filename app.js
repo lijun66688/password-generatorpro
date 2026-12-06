@@ -1320,6 +1320,211 @@ async function removeNoteGroup() {
     selectedNoteIds.clear();
     await renderNotes();
 }
+
+
+// =====================================
+// Secure Vault Pro 笔记列表美化
+// =====================================
+
+function ensureNoteUIStyles(){
+
+    if(document.getElementById("noteUIStyles"))
+        return;
+
+    const style = document.createElement("style");
+
+    style.id = "noteUIStyles";
+
+    style.textContent = `
+
+    /* 笔记卡片 */
+    #notesList .note-card{
+        box-sizing:border-box;
+        padding:18px;
+        margin:14px 0;
+        background:#ffffff;
+        border:1px solid #edf0f6;
+        border-radius:18px;
+        box-shadow:0 5px 18px rgba(35,55,90,.07);
+        transition:border-color .2s, box-shadow .2s;
+    }
+
+    /* 已选择的笔记 */
+    #notesList .note-card.note-selected{
+        border:1.5px solid #8bbcff;
+        box-shadow:0 5px 18px rgba(45,125,240,.10);
+    }
+
+    /* 选择项 */
+    #notesList .note-select-label{
+        display:flex;
+        align-items:center;
+        justify-content:flex-end;
+        gap:7px;
+        margin:0 0 13px;
+        color:#7b8495;
+        font-size:13px;
+        line-height:1;
+        cursor:pointer;
+    }
+
+    #notesList .note-select-checkbox{
+        appearance:none;
+        -webkit-appearance:none;
+        box-sizing:border-box;
+        width:21px;
+        height:21px;
+        min-width:21px;
+        margin:0;
+        border:1.6px solid #b9c2d0;
+        border-radius:6px;
+        background:#fff;
+        cursor:pointer;
+        position:relative;
+    }
+
+    #notesList .note-select-checkbox:checked{
+        background:#347ff0;
+        border-color:#347ff0;
+    }
+
+    #notesList .note-select-checkbox:checked::after{
+        content:"";
+        position:absolute;
+        left:6px;
+        top:2px;
+        width:5px;
+        height:10px;
+        border:solid #fff;
+        border-width:0 2px 2px 0;
+        transform:rotate(45deg);
+    }
+
+    /* 标题 */
+    #notesList .note-card-header{
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:10px;
+        margin-bottom:10px;
+    }
+
+    #notesList .note-card-title{
+        color:#202b3c;
+        font-size:17px;
+        font-weight:700;
+        line-height:1.5;
+        overflow-wrap:anywhere;
+    }
+
+    #notesList .note-card-favorite{
+        flex-shrink:0;
+    }
+
+    /* 内容预览 */
+    #notesList .note-card-preview{
+        color:#667085;
+        font-size:14px;
+        line-height:1.7;
+        margin-bottom:13px;
+        overflow-wrap:anywhere;
+    }
+
+    /* 分类和时间 */
+    #notesList .note-card-meta{
+        display:flex;
+        flex-wrap:wrap;
+        align-items:center;
+        gap:8px 16px;
+        color:#929baa;
+        font-size:12px;
+        line-height:1.5;
+        margin-bottom:12px;
+    }
+
+    /* 标签 */
+    #notesList .note-tags{
+        display:flex;
+        flex-wrap:wrap;
+        gap:6px;
+        margin-bottom:12px;
+    }
+
+    #notesList .note-tag{
+        padding:4px 9px;
+        border-radius:20px;
+        background:#f1f5fb;
+        color:#6480a5;
+        font-size:12px;
+    }
+
+    /* 操作按钮 */
+    #notesList .note-buttons{
+        display:grid;
+        grid-template-columns:repeat(2,minmax(0,1fr));
+        gap:9px;
+        margin-top:12px;
+    }
+
+    #notesList .note-buttons button{
+        box-sizing:border-box;
+        min-width:0;
+        min-height:40px;
+        padding:8px 5px;
+        border:1px solid #e9edf4;
+        border-radius:11px;
+        background:#f7f9fc;
+        color:#4779bb;
+        font-size:13px;
+        font-weight:600;
+        box-shadow:none;
+        cursor:pointer;
+        -webkit-tap-highlight-color:transparent;
+    }
+
+    #notesList .note-buttons button:active{
+        background:#eaf2ff;
+        transform:scale(.98);
+    }
+
+    #notesList .note-buttons .deleteNote{
+        color:#d36c6c;
+    }
+
+    /* 分组容器 */
+    #notesList .note-group{
+        margin:15px 0;
+        padding:10px;
+        border:1px solid #e9edf5;
+        border-radius:17px;
+        background:#f8faff;
+    }
+
+    /* 分组操作栏 */
+    #notesList #createNoteGroupBtn,
+    #notesList #removeNoteGroupBtn{
+        min-height:38px;
+        padding:8px 13px;
+        border:1px solid #e5ebf5;
+        border-radius:10px;
+        background:#f4f7fc;
+        color:#557ba9;
+        font-size:13px;
+    }
+
+    /* 空列表 */
+    #notesList .note-empty{
+        padding:35px 15px;
+        text-align:center;
+        color:#929baa;
+        background:#fff;
+        border-radius:17px;
+    }
+
+    `;
+
+    document.head.appendChild(style);
+}
 // ============================================================
 // 笔记列表
 // ============================================================
@@ -1504,6 +1709,8 @@ notes.sort((a,b)=>{
 
 
     list.innerHTML = "";
+
+    ensureNoteUIStyles();
 
     // =====================================
 // 分组操作栏
@@ -1809,29 +2016,39 @@ const noteGroupContainers = new Map();
 // 选择笔记进行分组
 // =====================================
 
+// =====================================
+// 精致小型笔记选择框
+// =====================================
+
 const selectLabel = document.createElement("label");
 
-selectLabel.style.cssText = `
-    display:flex;
-    align-items:center;
-    gap:6px;
-    margin:8px 0;
-    font-size:13px;
-`;
+selectLabel.className = "note-select-label";
 
 const selectCheckbox = document.createElement("input");
 
 selectCheckbox.type = "checkbox";
+selectCheckbox.className = "note-select-checkbox";
 
 selectCheckbox.checked =
     selectedNoteIds.has(note.id);
 
+// 初始选中状态
+if(selectCheckbox.checked){
+    div.classList.add("note-selected");
+}
+
 selectCheckbox.onchange = () => {
 
     if(selectCheckbox.checked){
+
         selectedNoteIds.add(note.id);
+        div.classList.add("note-selected");
+
     }else{
+
         selectedNoteIds.delete(note.id);
+        div.classList.remove("note-selected");
+
     }
 
 };
@@ -1839,14 +2056,13 @@ selectCheckbox.onchange = () => {
 selectLabel.appendChild(selectCheckbox);
 
 selectLabel.appendChild(
-    document.createTextNode("选择此笔记")
+    document.createTextNode("选择")
 );
 
 div.insertBefore(
     selectLabel,
     div.firstChild
 );
-
 
 
 
