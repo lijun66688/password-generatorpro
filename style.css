@@ -2273,3 +2273,33 @@ button{
 }
 
 
+/* =========================
+   字符类型：标题与选择框同一行
+========================= */
+
+@media (max-width:390px){
+
+    #generatorPage .box:has(#upper) h3{
+        display:inline-block;
+        width:76%;
+        text-align:left;
+        vertical-align:middle;
+        margin:0 0 12px 0;
+    }
+
+    #generatorPage .box:has(#upper) > label{
+        display:inline-flex;
+        width:23%;
+        vertical-align:middle;
+        align-items:center;
+        justify-content:flex-end;
+        flex-direction:row;
+        margin:0 0 12px 0;
+    }
+
+    #generatorPage .box:has(#upper) > label input[type="checkbox"]{
+        margin:0;
+    }
+
+}
+
