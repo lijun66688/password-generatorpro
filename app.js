@@ -2638,21 +2638,23 @@ async function startGroupNameEdit() {
     input.type = "text";
     input.value = originalGroupName;
 
+    input.setAttribute("enterkeyhint", "done");
+
     input.style.cssText = `
         width:120px;
         max-width:60%;
-        padding:3px 6px;
+        min-width:80px;
+        padding:5px 6px;
         border:1px solid #6699cc;
         border-radius:5px;
-        font-size:14px;
+        font-size:16px;
         background:white;
         color:#222;
+        pointer-events:auto;
+        touch-action:auto;
     `;
 
     groupNameElement.replaceWith(input);
-
-    input.focus();
-    input.select();
 
     let finished = false;
     let cancelled = false;
@@ -2703,6 +2705,7 @@ async function startGroupNameEdit() {
     input.onkeydown = (event) => {
 
         if (event.key === "Enter") {
+            event.preventDefault();
             input.blur();
         }
 
@@ -2713,6 +2716,20 @@ async function startGroupNameEdit() {
     };
 
     input.onblur = saveName;
+
+    // 延迟获取焦点，让手机浏览器完成输入框渲染
+    setTimeout(() => {
+
+        if (!input.isConnected) return;
+
+        input.focus();
+
+        input.setSelectionRange(
+            input.value.length,
+            input.value.length
+        );
+
+    }, 300);
 }
 
 // 右侧：文件夹置顶按钮
