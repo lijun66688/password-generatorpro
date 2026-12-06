@@ -2243,6 +2243,33 @@ button{
         0 2px 5px rgba(0,0,0,.12);
 }
 
+/* =========================
+   笔记卡片选择框：固定正方形
+========================= */
 
+.note-card input[type="checkbox"]:not(.note-checkbox){
+
+    -webkit-appearance: checkbox !important;
+    appearance: auto !important;
+
+    display: inline-block !important;
+
+    width: 22px !important;
+    min-width: 22px !important;
+    max-width: 22px !important;
+
+    height: 22px !important;
+    min-height: 22px !important;
+    max-height: 22px !important;
+
+    padding: 0 !important;
+    margin: 0 !important;
+
+    border-radius: 4px !important;
+
+    flex: 0 0 22px !important;
+
+    box-sizing: border-box !important;
+}
 
 
