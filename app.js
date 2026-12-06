@@ -2569,16 +2569,69 @@ collapseButton.innerHTML = `
     </span>
 `;
 
-// 点击分组名称，直接进入编辑状态
+// 长按分组名称，进入编辑状态
 const groupNameElement =
     collapseButton.querySelector(".note-group-name");
 
 groupNameElement.style.cursor = "pointer";
-groupNameElement.title = "点击修改分组名称";
+groupNameElement.style.userSelect = "none";
+groupNameElement.style.webkitUserSelect = "none";
+groupNameElement.title = "长按1秒修改分组名称";
 
-groupNameElement.onclick = (e) => {
+let pressTimer = null;
+let longPressTriggered = false;
 
-    e.stopPropagation();
+groupNameElement.addEventListener("touchstart", (e) => {
+
+    longPressTriggered = false;
+
+    pressTimer = setTimeout(() => {
+
+        longPressTriggered = true;
+
+        startGroupNameEdit();
+
+    }, 1000);
+
+}, { passive: true });
+
+groupNameElement.addEventListener("touchend", () => {
+    clearTimeout(pressTimer);
+});
+
+groupNameElement.addEventListener("touchmove", () => {
+    clearTimeout(pressTimer);
+});
+
+groupNameElement.addEventListener("touchcancel", () => {
+    clearTimeout(pressTimer);
+});
+
+// 电脑端使用鼠标右键以外的长按操作
+groupNameElement.addEventListener("mousedown", () => {
+
+    longPressTriggered = false;
+
+    pressTimer = setTimeout(() => {
+
+        longPressTriggered = true;
+
+        startGroupNameEdit();
+
+    }, 1000);
+
+});
+
+groupNameElement.addEventListener("mouseup", () => {
+    clearTimeout(pressTimer);
+});
+
+groupNameElement.addEventListener("mouseleave", () => {
+    clearTimeout(pressTimer);
+});
+
+// 进入名称编辑状态
+async function startGroupNameEdit() {
 
     const input = document.createElement("input");
 
@@ -2639,9 +2692,11 @@ groupNameElement.onclick = (e) => {
             await renderNotes();
 
         } catch (error) {
+
             console.error("修改分组名称失败：", error);
             alert("修改失败，请重试");
             await renderNotes();
+
         }
     };
 
@@ -2658,7 +2713,7 @@ groupNameElement.onclick = (e) => {
     };
 
     input.onblur = saveName;
-};
+}
 
 // 右侧：文件夹置顶按钮
 const groupPinButton = document.createElement("button");
