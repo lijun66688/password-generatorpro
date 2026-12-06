@@ -2581,6 +2581,7 @@ groupNameElement.title = "长按1秒修改分组名称";
 let pressTimer = null;
 let longPressTriggered = false;
 let suppressNextClick = false;
+let isEditingGroupName = false;
 
 // 清除长按计时器
 function clearGroupPressTimer() {
@@ -2589,46 +2590,46 @@ function clearGroupPressTimer() {
 }
 
 // 手机端长按
+// 手机端长按
 groupNameElement.addEventListener("touchstart", (e) => {
 
     e.stopPropagation();
 
     longPressTriggered = false;
-
     clearGroupPressTimer();
 
     pressTimer = setTimeout(() => {
 
         longPressTriggered = true;
         suppressNextClick = true;
+        isEditingGroupName = true;
 
         startGroupNameEdit();
 
-    }, 1000);
+    }, 800);
 
 }, { passive: true });
 
 // 手机端松开
 groupNameElement.addEventListener("touchend", (e) => {
 
-    e.stopPropagation();
-
     clearGroupPressTimer();
 
-});
+    if (longPressTriggered) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
 
-// 手机端移动，取消长按
+}, { passive: false });
+
+// 手机端移动
 groupNameElement.addEventListener("touchmove", () => {
-
     clearGroupPressTimer();
+}, { passive: true });
 
-});
-
-// 手机端触摸取消
+// 手机端取消触摸
 groupNameElement.addEventListener("touchcancel", () => {
-
     clearGroupPressTimer();
-
 });
 
 // 电脑端鼠标长按
@@ -2712,8 +2713,12 @@ async function startGroupNameEdit() {
 
     const saveName = async () => {
 
-        if (finished) return;
-        finished = true;
+    if (finished) return;
+    finished = true;
+
+    isEditingGroupName = false;
+    suppressNextClick = false;
+    longPressTriggered = false;
 
         if (cancelled) {
             await renderNotes();
@@ -2804,7 +2809,26 @@ groupPinButton.style.cssText = `
 `;
 
 // 点击展开或折叠
-collapseButton.onclick = () => {
+collapseButton.onclick = (e) => {
+
+    // 正在编辑名称时，不允许触发折叠
+    if (isEditingGroupName) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+    }
+
+    // 长按后产生的模拟点击，不执行折叠
+    if (suppressNextClick || longPressTriggered) {
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        suppressNextClick = false;
+        longPressTriggered = false;
+
+        return;
+    }
 
     if(collapsedNoteGroups.has(note.groupId)){
         collapsedNoteGroups.delete(note.groupId);
