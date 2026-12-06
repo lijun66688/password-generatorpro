@@ -1805,7 +1805,7 @@ if(oldStyle){
     /* 分组容器 */
     #notesList .note-group{
         margin:15px 0;
-        padding:10px;
+       padding:5px 10px;
         border:1px solid #e9edf5;
         border-radius:17px;
         background:#c7dcfa;
@@ -2515,7 +2515,7 @@ const groupName =
 const isCollapsed =
     collapsedNoteGroups.has(note.groupId);
 
-        // 文件夹标题栏
+// 文件夹标题栏
 const groupHeader = document.createElement("div");
 
 groupHeader.style.cssText = `
@@ -2523,8 +2523,8 @@ groupHeader.style.cssText = `
     align-items:center;
     justify-content:space-between;
     gap:8px;
-    padding:12px;
-    margin:8px 0;
+    padding:2px 3px;
+    margin:3px 0;
     border-radius:10px;
     background:#c5d9f5;
 `;
