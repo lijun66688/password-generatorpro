@@ -1360,47 +1360,44 @@ if(oldStyle){
 
     /* 选择项 */
     #notesList .note-select-label{
-        display:flex;
-        align-items:center;
-        justify-content:flex-end;
-        gap:7px;
-        margin:0 0 13px;
-        color:#7b8495;
-        font-size:13px;
-        line-height:1;
-        cursor:pointer;
-    }
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    gap:7px;
 
+    margin:0;
+    color:#7b8495;
+    font-size:13px;
+    line-height:1;
+    cursor:pointer;
+}
    #notesList .note-select-checkbox{
     appearance:none !important;
     -webkit-appearance:none !important;
 
-    display:block !important;
+    display:inline-block !important;
 
     width:22px !important;
-    height:22px !important;
-
     min-width:22px !important;
     max-width:22px !important;
 
+    height:22px !important;
     min-height:22px !important;
     max-height:22px !important;
 
-    flex:0 0 22px !important;
     aspect-ratio:1 / 1 !important;
+    flex:0 0 22px !important;
 
     box-sizing:border-box !important;
-
     padding:0 !important;
     margin:0 !important;
 
-    border:1.5px solid #b9c2d0 !important;
-    border-radius:6px !important;
+    border:1.5px solid #b9c2d0;
+    border-radius:6px;
+    background:#fff;
 
-    background:#fff !important;
-
-    transform:none !important;
-    position:relative !important;
+    position:relative;
+    cursor:pointer;
 }
 
     #notesList .note-select-checkbox:checked{
@@ -1422,12 +1419,12 @@ if(oldStyle){
 
     /* 标题 */
     #notesList .note-card-header{
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        gap:10px;
-        margin-bottom:10px;
-    }
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:10px;
+}
 
     #notesList .note-card-title{
         color:#202b3c;
@@ -2079,10 +2076,8 @@ selectLabel.appendChild(
     document.createTextNode("选择")
 );
 
-div.insertBefore(
-    selectLabel,
-    div.firstChild
-);
+div.querySelector(".note-card-header")
+    .appendChild(selectLabel);
 
 
 
