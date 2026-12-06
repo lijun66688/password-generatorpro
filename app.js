@@ -2580,14 +2580,27 @@ groupNameElement.title = "长按1秒修改分组名称";
 
 let pressTimer = null;
 let longPressTriggered = false;
+let suppressNextClick = false;
 
+// 清除长按计时器
+function clearGroupPressTimer() {
+    clearTimeout(pressTimer);
+    pressTimer = null;
+}
+
+// 手机端长按
 groupNameElement.addEventListener("touchstart", (e) => {
 
+    e.stopPropagation();
+
     longPressTriggered = false;
+
+    clearGroupPressTimer();
 
     pressTimer = setTimeout(() => {
 
         longPressTriggered = true;
+        suppressNextClick = true;
 
         startGroupNameEdit();
 
@@ -2595,26 +2608,42 @@ groupNameElement.addEventListener("touchstart", (e) => {
 
 }, { passive: true });
 
-groupNameElement.addEventListener("touchend", () => {
-    clearTimeout(pressTimer);
+// 手机端松开
+groupNameElement.addEventListener("touchend", (e) => {
+
+    e.stopPropagation();
+
+    clearGroupPressTimer();
+
 });
 
+// 手机端移动，取消长按
 groupNameElement.addEventListener("touchmove", () => {
-    clearTimeout(pressTimer);
+
+    clearGroupPressTimer();
+
 });
 
+// 手机端触摸取消
 groupNameElement.addEventListener("touchcancel", () => {
-    clearTimeout(pressTimer);
+
+    clearGroupPressTimer();
+
 });
 
-// 电脑端使用鼠标右键以外的长按操作
-groupNameElement.addEventListener("mousedown", () => {
+// 电脑端鼠标长按
+groupNameElement.addEventListener("mousedown", (e) => {
+
+    e.stopPropagation();
 
     longPressTriggered = false;
+
+    clearGroupPressTimer();
 
     pressTimer = setTimeout(() => {
 
         longPressTriggered = true;
+        suppressNextClick = true;
 
         startGroupNameEdit();
 
@@ -2622,12 +2651,34 @@ groupNameElement.addEventListener("mousedown", () => {
 
 });
 
-groupNameElement.addEventListener("mouseup", () => {
-    clearTimeout(pressTimer);
+// 电脑端松开鼠标
+groupNameElement.addEventListener("mouseup", (e) => {
+
+    e.stopPropagation();
+
+    clearGroupPressTimer();
+
 });
 
+// 鼠标离开名称区域
 groupNameElement.addEventListener("mouseleave", () => {
-    clearTimeout(pressTimer);
+
+    clearGroupPressTimer();
+
+});
+
+// 阻止长按之后的 click 触发展开或折叠
+groupNameElement.addEventListener("click", (e) => {
+
+    if (suppressNextClick) {
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        suppressNextClick = false;
+
+    }
+
 });
 
 // 进入名称编辑状态
