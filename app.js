@@ -2507,9 +2507,13 @@ if(note.groupId){
 
         groupBox.className = "note-group";
 
-        // 文件夹名称
+ // 文件夹原始名称
+const originalGroupName =
+    note.groupName || "未命名分组";
+
+// 用于标题显示的安全名称
 const groupName =
-    escapeNoteHTML(note.groupName || "未命名分组");
+    escapeNoteHTML(originalGroupName);
 
 // 文件夹折叠状态
 const isCollapsed =
@@ -2554,7 +2558,7 @@ collapseButton.style.cssText = `
 `;
 
 collapseButton.innerHTML = `
-    <span>
+    <span class="note-group-name">
         ${isCollapsed ? "📁" : "📂"}
         ${groupName}
     </span>
@@ -2564,6 +2568,53 @@ collapseButton.innerHTML = `
         ${isCollapsed ? "＋" : "－"}
     </span>
 `;
+
+// 点击分组名称修改名称
+const groupNameElement =
+    collapseButton.querySelector(".note-group-name");
+
+groupNameElement.style.cursor = "pointer";
+
+groupNameElement.title = "点击修改分组名称";
+
+groupNameElement.onclick = async (e) => {
+
+    // 阻止触发展开或折叠
+    e.stopPropagation();
+
+    const newName = prompt(
+        "请输入新的分组名称：",
+        originalGroupName
+    );
+
+    if (newName === null) return;
+
+    const trimmedName = newName.trim();
+
+    if (!trimmedName) {
+        alert("分组名称不能为空");
+        return;
+    }
+
+    if (trimmedName === originalGroupName) return;
+
+    // 更新该分组下的所有笔记
+    for (const groupNote of groupNotes) {
+
+        await NotesManager.updateNote(
+            groupNote.id,
+            {
+                groupName: trimmedName
+            }
+        );
+
+    }
+
+    // 刷新分组显示
+    await renderNotes();
+
+    alert("分组名称修改成功");
+};
 
 // 右侧：文件夹置顶按钮
 const groupPinButton = document.createElement("button");
