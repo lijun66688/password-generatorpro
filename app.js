@@ -2558,9 +2558,9 @@ collapseButton.style.cssText = `
 `;
 
 collapseButton.innerHTML = `
-    <span class="note-group-name">
-        ${isCollapsed ? "📁" : "📂"}
-        ${groupName}
+    <span class="note-group-name-wrap">
+        <span>${isCollapsed ? "📁" : "📂"}</span>
+        <span class="note-group-name">${groupName}</span>
     </span>
 
     <span>
@@ -2569,51 +2569,95 @@ collapseButton.innerHTML = `
     </span>
 `;
 
-// 点击分组名称修改名称
+// 点击分组名称，直接进入编辑状态
 const groupNameElement =
     collapseButton.querySelector(".note-group-name");
 
 groupNameElement.style.cursor = "pointer";
-
 groupNameElement.title = "点击修改分组名称";
 
-groupNameElement.onclick = async (e) => {
+groupNameElement.onclick = (e) => {
 
-    // 阻止触发展开或折叠
     e.stopPropagation();
 
-    const newName = prompt(
-        "请输入新的分组名称：",
-        originalGroupName
-    );
+    const input = document.createElement("input");
 
-    if (newName === null) return;
+    input.type = "text";
+    input.value = originalGroupName;
 
-    const trimmedName = newName.trim();
+    input.style.cssText = `
+        width:120px;
+        max-width:60%;
+        padding:3px 6px;
+        border:1px solid #6699cc;
+        border-radius:5px;
+        font-size:14px;
+        background:white;
+        color:#222;
+    `;
 
-    if (!trimmedName) {
-        alert("分组名称不能为空");
-        return;
-    }
+    groupNameElement.replaceWith(input);
 
-    if (trimmedName === originalGroupName) return;
+    input.focus();
+    input.select();
 
-    // 更新该分组下的所有笔记
-    for (const groupNote of groupNotes) {
+    let finished = false;
+    let cancelled = false;
 
-        await NotesManager.updateNote(
-            groupNote.id,
-            {
-                groupName: trimmedName
+    const saveName = async () => {
+
+        if (finished) return;
+        finished = true;
+
+        if (cancelled) {
+            await renderNotes();
+            return;
+        }
+
+        const newName = input.value.trim();
+
+        if (!newName) {
+            alert("分组名称不能为空");
+            await renderNotes();
+            return;
+        }
+
+        if (newName === originalGroupName) {
+            await renderNotes();
+            return;
+        }
+
+        try {
+
+            for (const groupNote of groupNotes) {
+                await NotesManager.updateNote(
+                    groupNote.id,
+                    { groupName: newName }
+                );
             }
-        );
 
-    }
+            await renderNotes();
 
-    // 刷新分组显示
-    await renderNotes();
+        } catch (error) {
+            console.error("修改分组名称失败：", error);
+            alert("修改失败，请重试");
+            await renderNotes();
+        }
+    };
 
-    alert("分组名称修改成功");
+    input.onkeydown = (event) => {
+
+        if (event.key === "Enter") {
+            input.blur();
+        }
+
+        if (event.key === "Escape") {
+            cancelled = true;
+            input.blur();
+        }
+    };
+
+    input.onblur = saveName;
 };
 
 // 右侧：文件夹置顶按钮
