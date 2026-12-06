@@ -1328,8 +1328,11 @@ async function removeNoteGroup() {
 
 function ensureNoteUIStyles(){
 
-    if(document.getElementById("noteUIStyles"))
-        return;
+    const oldStyle = document.getElementById("noteUIStyles");
+
+if(oldStyle){
+    oldStyle.remove();
+}
 
     const style = document.createElement("style");
 
@@ -1372,29 +1375,32 @@ function ensureNoteUIStyles(){
     appearance:none !important;
     -webkit-appearance:none !important;
 
-    display:inline-block !important;
+    display:block !important;
 
     width:22px !important;
+    height:22px !important;
+
     min-width:22px !important;
     max-width:22px !important;
 
-    height:22px !important;
     min-height:22px !important;
     max-height:22px !important;
 
-    aspect-ratio:1 / 1 !important;
     flex:0 0 22px !important;
+    aspect-ratio:1 / 1 !important;
 
     box-sizing:border-box !important;
+
     padding:0 !important;
     margin:0 !important;
 
-    border:1.5px solid #b9c2d0;
-    border-radius:6px;
-    background:#fff;
+    border:1.5px solid #b9c2d0 !important;
+    border-radius:6px !important;
 
-    position:relative;
-    cursor:pointer;
+    background:#fff !important;
+
+    transform:none !important;
+    position:relative !important;
 }
 
     #notesList .note-select-checkbox:checked{
