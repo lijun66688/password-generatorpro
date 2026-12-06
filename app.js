@@ -1278,47 +1278,335 @@ ${result.score}
 
 }
 
+async function showNoteGroupActions(note, checkbox) {
 
+    const overlay = document.createElement("div");
+
+    overlay.style.cssText = `
+        position:fixed;
+        inset:0;
+        background:rgba(0,0,0,0.55);
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        z-index:99999;
+        padding:20px;
+    `;
+
+    const panel = document.createElement("div");
+
+    panel.style.cssText = `
+        width:100%;
+        max-width:340px;
+        background:var(--card-bg, #fff);
+        color:var(--text-color, #222);
+        border-radius:14px;
+        padding:20px;
+        box-shadow:0 8px 30px rgba(0,0,0,0.25);
+    `;
+
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+
+    function closeDialog() {
+        overlay.remove();
+        checkbox.checked = false;
+    }
+
+    function makeButton(text, action) {
+
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.textContent = text;
+
+        button.style.cssText = `
+            display:block;
+            width:100%;
+            padding:13px;
+            margin-top:10px;
+            border-radius:9px;
+            border:1px solid #999;
+            font-size:16px;
+            cursor:pointer;
+        `;
+
+        button.onclick = action;
+        panel.appendChild(button);
+    }
+
+    async function getGroups(excludeGroupId = "") {
+
+        await NotesManager.loadNotes();
+
+        const allNotes = NotesManager.getNotes() || [];
+        const groups = new Map();
+
+        allNotes.forEach(item => {
+
+            if (
+                item.groupId &&
+                item.groupId !== excludeGroupId &&
+                !groups.has(item.groupId)
+            ) {
+                groups.set(item.groupId, {
+                    groupId: item.groupId,
+                    groupName: item.groupName || "未命名分组",
+                    groupPinned: !!item.groupPinned
+                });
+            }
+
+        });
+
+        return Array.from(groups.values());
+    }
+
+    async function moveToGroup(group) {
+
+        await NotesManager.updateNote(note.id, {
+            groupId: group.groupId,
+            groupName: group.groupName,
+            groupPinned: group.groupPinned
+        });
+
+        selectedNoteIds.delete(note.id);
+
+        overlay.remove();
+
+        await renderNotes();
+    }
+
+    async function showGroupList() {
+
+        const groups = await getGroups(note.groupId || "");
+
+        panel.innerHTML = "<h3>请选择目标分组</h3>";
+
+        if (groups.length === 0) {
+
+            const message = document.createElement("p");
+            message.textContent = "目前没有其他已有分组";
+            panel.appendChild(message);
+
+        } else {
+
+            groups.forEach(group => {
+
+                makeButton("📁 " + group.groupName, () => {
+                    moveToGroup(group);
+                });
+
+            });
+
+        }
+
+        makeButton("返回", showMainMenu);
+        makeButton("取消", closeDialog);
+    }
+
+    async function createNewGroup() {
+
+        const groupName = prompt("请输入新分组名称");
+
+        if (!groupName || !groupName.trim()) {
+            return;
+        }
+
+        await moveToGroup({
+            groupId: "group_" + Date.now(),
+            groupName: groupName.trim(),
+            groupPinned: false
+        });
+    }
+
+    function showMainMenu() {
+
+        panel.innerHTML = "<h3>笔记分组操作</h3>";
+
+        if (note.groupId) {
+
+            makeButton("↩ 取消这条笔记的分组", async () => {
+
+                await NotesManager.updateNote(note.id, {
+                    groupId: "",
+                    groupName: "",
+                    groupPinned: false
+                });
+
+                selectedNoteIds.delete(note.id);
+
+                overlay.remove();
+
+                await renderNotes();
+            });
+
+            makeButton("📁 移动到其他分组", showGroupList);
+
+        } else {
+
+            makeButton("📁 加入已有分组", showGroupList);
+
+            makeButton("＋ 新建分组", createNewGroup);
+        }
+
+        makeButton("取消", closeDialog);
+    }
+
+    overlay.onclick = event => {
+        if (event.target === overlay) {
+            closeDialog();
+        }
+    };
+
+    showMainMenu();
+}
 
 async function createNoteGroup() {
+
     if (selectedNoteIds.size === 0) {
         alert("请先勾选要分组的笔记");
         return;
     }
 
-    const groupName = prompt("请输入分组名称");
-    if (!groupName || !groupName.trim()) return;
+    await NotesManager.loadNotes();
 
-    const groupId = "group_" + Date.now();
+    const allNotes = NotesManager.getNotes() || [];
 
-    for (const id of selectedNoteIds) {
-        await NotesManager.updateNote(id, {
-    groupId,
-    groupName: groupName.trim(),
-    groupPinned: false
-});
+    // 获取已有分组
+    const groups = new Map();
+
+    allNotes.forEach(note => {
+
+        if (note.groupId) {
+
+            if (!groups.has(note.groupId)) {
+                groups.set(note.groupId, {
+                    groupId: note.groupId,
+                    groupName: note.groupName || "未命名分组",
+                    groupPinned: !!note.groupPinned
+                });
+            }
+
+        }
+
+    });
+
+    // 生成分组选择列表
+    let message = "请选择要加入的分组：\n\n";
+
+    message += "N. 新建分组\n";
+
+    let index = 1;
+
+    const groupList = Array.from(groups.values());
+
+    groupList.forEach(group => {
+
+        message += `${index}. ${group.groupName}\n`;
+
+        index++;
+
+    });
+
+    const choice = prompt(message);
+
+    if (!choice) return;
+
+    let targetGroup;
+
+    // 新建分组
+    if (choice.trim().toUpperCase() === "N") {
+
+        const groupName = prompt("请输入新分组名称");
+
+        if (!groupName || !groupName.trim()) return;
+
+        targetGroup = {
+            groupId: "group_" + Date.now(),
+            groupName: groupName.trim(),
+            groupPinned: false
+        };
+
+    } else {
+
+        // 加入已有分组
+        const selectedIndex = parseInt(choice, 10);
+
+        if (
+            isNaN(selectedIndex) ||
+            selectedIndex < 1 ||
+            selectedIndex > groupList.length
+        ) {
+            alert("分组编号无效");
+            return;
+        }
+
+        targetGroup = groupList[selectedIndex - 1];
+
     }
 
+    // 更新选中的笔记
+    // 只更新未分组的选中笔记
+for (const id of selectedNoteIds) {
+
+    const note = allNotes.find(item => item.id === id);
+
+    if (!note || note.groupId) {
+        continue;
+    }
+
+    await NotesManager.updateNote(id, {
+        groupId: targetGroup.groupId,
+        groupName: targetGroup.groupName,
+        groupPinned: targetGroup.groupPinned
+    });
+
+}
+
     selectedNoteIds.clear();
+
     await renderNotes();
+
 }
 
 async function removeNoteGroup() {
+
     if (selectedNoteIds.size === 0) {
         alert("请先勾选要取消分组的笔记");
         return;
     }
 
+    await NotesManager.loadNotes();
+
+    const allNotes = NotesManager.getNotes() || [];
+
+    let removedCount = 0;
+
     for (const id of selectedNoteIds) {
+
+        const note = allNotes.find(item => item.id === id);
+
+        // 只取消已经分组的笔记
+        if (!note || !note.groupId) {
+            continue;
+        }
+
         await NotesManager.updateNote(id, {
-    groupId: "",
-    groupName: "",
-    groupPinned: false
-});
+            groupId: "",
+            groupName: "",
+            groupPinned: false
+        });
+
+        removedCount++;
     }
 
     selectedNoteIds.clear();
+
     await renderNotes();
+
+    if (removedCount === 0) {
+        alert("选中的笔记中没有已分组的笔记");
+    }
 }
 
 
@@ -1340,7 +1628,7 @@ if(oldStyle){
 
     style.textContent = `
 
-    /* 笔记卡片 */
+     /* 笔记卡片 */
     #notesList .note-card{
         box-sizing:border-box;
         padding:18px;
@@ -1351,6 +1639,12 @@ if(oldStyle){
         box-shadow:0 5px 18px rgba(35,55,90,.07);
         transition:border-color .2s, box-shadow .2s;
     }
+
+    /* 已分组笔记：淡蓝色背景 */
+    #notesList .note-card.note-grouped{
+    background:#e4edff;
+    border-color:#c5d8f5;
+}
 
     /* 已选择的笔记 */
     #notesList .note-card.note-selected{
@@ -1514,7 +1808,7 @@ if(oldStyle){
         padding:10px;
         border:1px solid #e9edf5;
         border-radius:17px;
-        background:#f8faff;
+        background:#c7dcfa;
     }
 
     /* 分组操作栏 */
@@ -1744,7 +2038,7 @@ groupToolbar.style.cssText = `
 
 groupToolbar.innerHTML = `
     <button type="button" id="createNoteGroupBtn">
-        📁 将选中笔记加入分组
+        📁 笔记批量分组
     </button>
 
     <button type="button" id="removeNoteGroupBtn">
@@ -1814,9 +2108,15 @@ const noteGroupContainers = new Map();
             document.createElement("div");
 
 
-        div.className =
+            div.className =
             "note-card";
 
+        // 已分组笔记添加淡蓝色背景标记
+        if(note.groupId){
+
+            div.classList.add("note-grouped");
+
+        }
 
         if(note.pinned){
 
@@ -2054,16 +2354,17 @@ if(selectCheckbox.checked){
     div.classList.add("note-selected");
 }
 
-selectCheckbox.onchange = () => {
+selectCheckbox.onchange = async () => {
 
-    if(selectCheckbox.checked){
+    if (selectCheckbox.checked) {
 
-        selectedNoteIds.add(note.id);
-        div.classList.add("note-selected");
+        // 无论是否已有分组，都弹出操作菜单
+        showNoteGroupActions(note, selectCheckbox);
 
-    }else{
+    } else {
 
         selectedNoteIds.delete(note.id);
+
         div.classList.remove("note-selected");
 
     }
@@ -2225,7 +2526,7 @@ groupHeader.style.cssText = `
     padding:12px;
     margin:8px 0;
     border-radius:10px;
-    background:var(--card-bg, #f1f1f1);
+    background:#c5d9f5;
 `;
 
 // 文件夹是否置顶
@@ -2238,7 +2539,8 @@ const collapseButton = document.createElement("button");
 collapseButton.type = "button";
 
 collapseButton.style.cssText = `
-    flex:1;
+    flex:1 1 auto;
+    min-width:0;
     display:flex;
     justify-content:space-between;
     align-items:center;
@@ -2247,7 +2549,8 @@ collapseButton.style.cssText = `
     font-size:16px;
     font-weight:bold;
     text-align:left;
-    padding:4px;
+    padding:5px 3px;
+    gap:6px;
 `;
 
 collapseButton.innerHTML = `
@@ -2271,9 +2574,15 @@ groupPinButton.innerText =
     isGroupPinned ? "📌 已置顶" : "📌 置顶";
 
 groupPinButton.style.cssText = `
+    flex:0 0 auto;
+    width:auto;
+    min-width:0;
+    min-height:30px;
     white-space:nowrap;
-    padding:7px 10px;
-    border-radius:8px;
+    padding:4px 6px;
+    border-radius:7px;
+    font-size:11px;
+    line-height:1.2;
 `;
 
 // 点击展开或折叠
