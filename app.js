@@ -38,6 +38,12 @@ let noteSaveInProgress = false;
 
 let noteHasChanges = false;
 
+// 当前选中的笔记，用于批量分组
+let selectedNoteIds = new Set();
+
+// 当前折叠的分组
+let collapsedNoteGroups = new Set();
+
 
 const $ = id =>
 document.getElementById(id);
@@ -1274,7 +1280,46 @@ ${result.score}
 
 
 
+async function createNoteGroup() {
+    if (selectedNoteIds.size === 0) {
+        alert("请先勾选要分组的笔记");
+        return;
+    }
 
+    const groupName = prompt("请输入分组名称");
+    if (!groupName || !groupName.trim()) return;
+
+    const groupId = "group_" + Date.now();
+
+    for (const id of selectedNoteIds) {
+        await NotesManager.updateNote(id, {
+    groupId,
+    groupName: groupName.trim(),
+    groupPinned: false
+});
+    }
+
+    selectedNoteIds.clear();
+    await renderNotes();
+}
+
+async function removeNoteGroup() {
+    if (selectedNoteIds.size === 0) {
+        alert("请先勾选要取消分组的笔记");
+        return;
+    }
+
+    for (const id of selectedNoteIds) {
+        await NotesManager.updateNote(id, {
+    groupId: "",
+    groupName: "",
+    groupPinned: false
+});
+    }
+
+    selectedNoteIds.clear();
+    await renderNotes();
+}
 // ============================================================
 // 笔记列表
 // ============================================================
@@ -1420,37 +1465,76 @@ notes = uniqueNotes;
     // ============================
 
 
-    notes.sort((a,b)=>{
+   // ============================
+// 文件夹置顶优先，其次笔记置顶
+// ============================
 
-    if(
-        Boolean(a.pinned) !==
-        Boolean(b.pinned)
-    ){
+notes.sort((a,b)=>{
 
-        return b.pinned - a.pinned;
+    const groupPinA =
+        a.groupId ? Boolean(a.groupPinned) : false;
 
+    const groupPinB =
+        b.groupId ? Boolean(b.groupPinned) : false;
+
+    // 置顶文件夹优先
+    if(groupPinA !== groupPinB){
+        return Number(groupPinB) - Number(groupPinA);
+    }
+
+    // 同一文件夹内，笔记置顶优先
+    if(Boolean(a.pinned) !== Boolean(b.pinned)){
+        return Number(Boolean(b.pinned)) -
+               Number(Boolean(a.pinned));
     }
 
     const timeA =
-        new Date(
-            a.updateTime ||
-            a.createTime
-        ).getTime();
+        new Date(a.updateTime || a.createTime).getTime();
 
     const timeB =
-        new Date(
-            b.updateTime ||
-            b.createTime
-        ).getTime();
+        new Date(b.updateTime || b.createTime).getTime();
 
     return timeB - timeA;
 
 });
 
+   
+
 
 
 
     list.innerHTML = "";
+
+    // =====================================
+// 分组操作栏
+// =====================================
+
+const groupToolbar = document.createElement("div");
+
+groupToolbar.style.cssText = `
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+`;
+
+groupToolbar.innerHTML = `
+    <button type="button" id="createNoteGroupBtn">
+        📁 将选中笔记加入分组
+    </button>
+
+    <button type="button" id="removeNoteGroupBtn">
+        ↩ 取消分组
+    </button>
+`;
+
+list.appendChild(groupToolbar);
+
+groupToolbar.querySelector("#createNoteGroupBtn")
+    .onclick = createNoteGroup;
+
+groupToolbar.querySelector("#removeNoteGroupBtn")
+    .onclick = removeNoteGroup;
 
 
 
@@ -1493,7 +1577,8 @@ notes = uniqueNotes;
 
 
 
-
+// 保存每个分组对应的内容区域
+const noteGroupContainers = new Map();
     // ============================
     // 创建笔记卡片
     // ============================
@@ -1720,6 +1805,49 @@ notes = uniqueNotes;
         `;
 
 
+        // =====================================
+// 选择笔记进行分组
+// =====================================
+
+const selectLabel = document.createElement("label");
+
+selectLabel.style.cssText = `
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin:8px 0;
+    font-size:13px;
+`;
+
+const selectCheckbox = document.createElement("input");
+
+selectCheckbox.type = "checkbox";
+
+selectCheckbox.checked =
+    selectedNoteIds.has(note.id);
+
+selectCheckbox.onchange = () => {
+
+    if(selectCheckbox.checked){
+        selectedNoteIds.add(note.id);
+    }else{
+        selectedNoteIds.delete(note.id);
+    }
+
+};
+
+selectLabel.appendChild(selectCheckbox);
+
+selectLabel.appendChild(
+    document.createTextNode("选择此笔记")
+);
+
+div.insertBefore(
+    selectLabel,
+    div.firstChild
+);
+
+
 
 
         // ========================
@@ -1827,7 +1955,167 @@ notes = uniqueNotes;
         };
 
 
-        list.appendChild(div);
+        // =====================================
+// 分组笔记显示
+// =====================================
+
+if(note.groupId){
+
+    let groupContainer =
+        noteGroupContainers.get(note.groupId);
+
+    // 第一次遇到这个分组时创建分组标题
+    if(!groupContainer){
+
+        const groupNotes = notes.filter(
+            n => n.groupId === note.groupId
+        );
+
+        const groupBox = document.createElement("div");
+
+        groupBox.className = "note-group";
+
+        // 文件夹名称
+const groupName =
+    escapeNoteHTML(note.groupName || "未命名分组");
+
+// 文件夹折叠状态
+const isCollapsed =
+    collapsedNoteGroups.has(note.groupId);
+
+        // 文件夹标题栏
+const groupHeader = document.createElement("div");
+
+groupHeader.style.cssText = `
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:12px;
+    margin:8px 0;
+    border-radius:10px;
+    background:var(--card-bg, #f1f1f1);
+`;
+
+// 文件夹是否置顶
+const isGroupPinned =
+    Boolean(note.groupPinned);
+
+// 左侧：展开和折叠按钮
+const collapseButton = document.createElement("button");
+
+collapseButton.type = "button";
+
+collapseButton.style.cssText = `
+    flex:1;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border:0;
+    background:transparent;
+    font-size:16px;
+    font-weight:bold;
+    text-align:left;
+    padding:4px;
+`;
+
+collapseButton.innerHTML = `
+    <span>
+        ${isCollapsed ? "📁" : "📂"}
+        ${groupName}
+    </span>
+
+    <span>
+        ${groupNotes.length} 篇
+        ${isCollapsed ? "＋" : "－"}
+    </span>
+`;
+
+// 右侧：文件夹置顶按钮
+const groupPinButton = document.createElement("button");
+
+groupPinButton.type = "button";
+
+groupPinButton.innerText =
+    isGroupPinned ? "📌 已置顶" : "📌 置顶";
+
+groupPinButton.style.cssText = `
+    white-space:nowrap;
+    padding:7px 10px;
+    border-radius:8px;
+`;
+
+// 点击展开或折叠
+collapseButton.onclick = () => {
+
+    if(collapsedNoteGroups.has(note.groupId)){
+        collapsedNoteGroups.delete(note.groupId);
+    }else{
+        collapsedNoteGroups.add(note.groupId);
+    }
+
+    renderNotes();
+
+};
+
+// 点击文件夹置顶
+groupPinButton.onclick = async () => {
+
+    const allGroupNotes =
+        (NotesManager.getNotes() || []).filter(
+            n => n.groupId === note.groupId
+        );
+
+    const newPinnedState = !isGroupPinned;
+
+    for(const groupNote of allGroupNotes){
+
+        await NotesManager.updateNote(
+            groupNote.id,
+            {
+                groupPinned: newPinnedState
+            }
+        );
+
+    }
+
+    await renderNotes();
+
+};
+
+// 添加到标题栏
+groupHeader.appendChild(collapseButton);
+groupHeader.appendChild(groupPinButton);
+
+// 文件夹内容区域
+const contentBox = document.createElement("div");
+
+contentBox.style.display =
+    isCollapsed ? "none" : "block";
+
+// 添加文件夹标题和内容区域
+groupBox.appendChild(groupHeader);
+groupBox.appendChild(contentBox);
+
+        list.appendChild(groupBox);
+
+        groupContainer = contentBox;
+
+        noteGroupContainers.set(
+            note.groupId,
+            groupContainer
+        );
+
+    }
+
+    groupContainer.appendChild(div);
+
+}else{
+
+    // 未分组笔记保持原来的独立卡片显示
+    list.appendChild(div);
+
+}
 
     });
 
