@@ -1368,25 +1368,39 @@ function ensureNoteUIStyles(){
         cursor:pointer;
     }
 
-    #notesList .note-select-checkbox{
-        appearance:none;
-        -webkit-appearance:none;
-        box-sizing:border-box;
-        width:21px;
-        height:21px;
-        min-width:21px;
-        margin:0;
-        border:1.6px solid #b9c2d0;
-        border-radius:6px;
-        background:#fff;
-        cursor:pointer;
-        position:relative;
-    }
+   #notesList .note-select-checkbox{
+    appearance:none !important;
+    -webkit-appearance:none !important;
+
+    display:inline-block !important;
+
+    width:22px !important;
+    min-width:22px !important;
+    max-width:22px !important;
+
+    height:22px !important;
+    min-height:22px !important;
+    max-height:22px !important;
+
+    aspect-ratio:1 / 1 !important;
+    flex:0 0 22px !important;
+
+    box-sizing:border-box !important;
+    padding:0 !important;
+    margin:0 !important;
+
+    border:1.5px solid #b9c2d0;
+    border-radius:6px;
+    background:#fff;
+
+    position:relative;
+    cursor:pointer;
+}
 
     #notesList .note-select-checkbox:checked{
-        background:#347ff0;
-        border-color:#347ff0;
-    }
+    background:#347ff0 !important;
+    border-color:#347ff0 !important;
+}
 
     #notesList .note-select-checkbox:checked::after{
         content:"";
